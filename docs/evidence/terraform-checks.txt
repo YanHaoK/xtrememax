@@ -1,0 +1,71 @@
+Reorganized repository checks: 2026-11-05. Mock plans; no AWS credentials or resources used.
+CONFIGURATION: live\school\interview\ap-southeast-2
+Success! The configuration is valid.
+
+tests\composition.tftest.hcl... in progress
+  run "complete_root_plan_with_mocks"... pass
+  run "reject_unpinned_image"... pass
+  run "reject_capacity_outside_requirement"... pass
+  run "reject_invalid_account_id"... pass
+tests\composition.tftest.hcl... tearing down
+tests\composition.tftest.hcl... pass
+
+Success! 4 passed, 0 failed.
+CONFIGURATION: modules\database
+Success! The configuration is valid.
+
+tests\isolation.tftest.hcl... in progress
+  run "private_encrypted_database"... pass
+tests\isolation.tftest.hcl... tearing down
+tests\isolation.tftest.hcl... pass
+
+Success! 1 passed, 0 failed.
+CONFIGURATION: modules\edge
+Success! The configuration is valid.
+
+tests\https.tftest.hcl... in progress
+  run "encrypted_uncached_dynamic_traffic"... pass
+tests\https.tftest.hcl... tearing down
+tests\https.tftest.hcl... pass
+
+Success! 1 passed, 0 failed.
+CONFIGURATION: modules\network
+Success! The configuration is valid.
+
+tests\topology.tftest.hcl... in progress
+  run "two_az_isolation"... pass
+  run "cost_profile"... pass
+tests\topology.tftest.hcl... tearing down
+tests\topology.tftest.hcl... pass
+
+Success! 2 passed, 0 failed.
+CONFIGURATION: modules\security
+Success! The configuration is valid.
+
+tests\boundaries.tftest.hcl... in progress
+  run "restricted_ports"... pass
+tests\boundaries.tftest.hcl... tearing down
+tests\boundaries.tftest.hcl... pass
+
+Success! 1 passed, 0 failed.
+CONFIGURATION: modules\storage
+Success! The configuration is valid.
+
+tests\durability.tftest.hcl... in progress
+  run "durable_shared_uploads"... pass
+tests\durability.tftest.hcl... tearing down
+tests\durability.tftest.hcl... pass
+
+Success! 1 passed, 0 failed.
+CONFIGURATION: modules\web
+Success! The configuration is valid.
+
+tests\scaling.tftest.hcl... in progress
+  run "scaling_and_runtime_security"... pass
+tests\scaling.tftest.hcl... tearing down
+tests\scaling.tftest.hcl... pass
+
+Success! 1 passed, 0 failed.
+CONFIGURATION: bootstrap\state
+Success! The configuration is valid.
+

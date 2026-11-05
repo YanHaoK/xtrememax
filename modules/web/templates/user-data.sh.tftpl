@@ -1,0 +1,60 @@
+#!/bin/bash
+set -euo pipefail
+# Never enable shell tracing: credential contents must not reach cloud-init logs.
+dnf install -y docker amazon-efs-utils
+systemctl enable --now docker
+install -d -m 0750 /etc/wordpress
+install -d -m 0755 /srv/wordpress/uploads
+echo '${config_b64}' | base64 -d > /etc/wordpress/wp-config.php
+echo '${health_b64}' | base64 -d > /etc/wordpress/healthz.php
+echo '${apache_b64}' | base64 -d > /etc/wordpress/uploads.conf
+curl --fail --retry 5 --proto '=https' --tlsv1.2 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o /etc/wordpress/rds-ca.pem
+chmod 0644 /etc/wordpress/*.php /etc/wordpress/*.pem /etc/wordpress/*.conf
+echo '${efs_id}:/ /srv/wordpress/uploads efs _netdev,tls,iam,accesspoint=${access_point_id} 0 0' >> /etc/fstab
+
+cat > /usr/local/sbin/start-wordpress <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+umask 027
+mountpoint -q /srv/wordpress/uploads || mount /srv/wordpress/uploads
+install -d -m 0750 -o root -g 33 /run/wordpress
+aws secretsmanager get-secret-value --region '${region}' --secret-id '${app_secret_arn}' --query SecretString --output text > /run/wordpress/secret.json.tmp
+chown root:33 /run/wordpress/secret.json.tmp
+chmod 0640 /run/wordpress/secret.json.tmp
+mv /run/wordpress/secret.json.tmp /run/wordpress/secret.json
+docker pull '${image}'
+docker rm -f wordpress 2>/dev/null || true
+exec docker run --name wordpress --init --publish 80:80 \
+  --log-driver awslogs --log-opt awslogs-region='${region}' --log-opt awslogs-group='${log_group}' \
+  --log-opt awslogs-create-group=false \
+  --mount type=bind,source=/srv/wordpress/uploads,target=/var/www/html/wp-content/uploads \
+  --mount type=bind,source=/run/wordpress/secret.json,target=/run/wp-secret.json,readonly \
+  --mount type=bind,source=/etc/wordpress/wp-config.php,target=/var/www/html/wp-config.php,readonly \
+  --mount type=bind,source=/etc/wordpress/healthz.php,target=/var/www/html/healthz.php,readonly \
+  --mount type=bind,source=/etc/wordpress/uploads.conf,target=/etc/apache2/conf-enabled/uploads.conf,readonly \
+  --mount type=bind,source=/etc/wordpress/rds-ca.pem,target=/run/rds-ca.pem,readonly \
+  --env WP_SITE_URL='${site_url}' \
+  --entrypoint /bin/sh '${image}' -c 'cat /run/rds-ca.pem >> /etc/ssl/certs/ca-certificates.crt; exec docker-entrypoint.sh apache2-foreground'
+SCRIPT
+chmod 0700 /usr/local/sbin/start-wordpress
+cat > /etc/systemd/system/wordpress.service <<'UNIT'
+[Unit]
+Description=WordPress with shared uploads and runtime-only credentials
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/start-wordpress
+ExecStop=-/usr/bin/docker stop -t 30 wordpress
+Restart=always
+RestartSec=30
+TimeoutStartSec=900
+TimeoutStopSec=45
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now wordpress

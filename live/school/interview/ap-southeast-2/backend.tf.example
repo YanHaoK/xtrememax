@@ -1,0 +1,4 @@
+# Rename to backend.tf AFTER provisioning the separate state backend.
+terraform {
+  backend "s3" {}
+}

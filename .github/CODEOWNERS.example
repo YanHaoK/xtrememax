@@ -1,0 +1,8 @@
+# Rename to CODEOWNERS after replacing placeholders with real GitHub teams.
+# This template does not currently enforce ownership.
+/modules/         @YOUR-ORG/platform-team
+/bootstrap/       @YOUR-ORG/platform-team
+/scripts/         @YOUR-ORG/platform-team
+/.github/         @YOUR-ORG/platform-team
+/live/school/     @YOUR-ORG/school-team
+/docs/            @YOUR-ORG/platform-team @YOUR-ORG/school-team

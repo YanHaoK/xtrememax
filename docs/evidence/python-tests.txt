@@ -1,0 +1,10 @@
+test_first_run_persists_secret_and_grants_only_schema (test_bootstrap.BootstrapTests.test_first_run_persists_secret_and_grants_only_schema) ... ok
+test_replacement_updates_host_without_rotating_password (test_bootstrap.BootstrapTests.test_replacement_updates_host_without_rotating_password) ... ok
+test_retry_reuses_password_and_salts (test_bootstrap.BootstrapTests.test_retry_reuses_password_and_salts) ... ok
+test_unexpected_identity_is_rejected (test_bootstrap.BootstrapTests.test_unexpected_identity_is_rejected) ... ok
+test_unsupported_operation_is_rejected_before_aws_access (test_bootstrap.BootstrapTests.test_unsupported_operation_is_rejected_before_aws_access) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.022s
+
+OK

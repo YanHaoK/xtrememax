@@ -1,0 +1,11 @@
+.terraform/
+*.tfstate*
+*.tfplan
+*.auto.tfvars
+terraform.tfvars
+*.tfvars.json
+backend.hcl
+crash.log
+__pycache__/
+build/
+!build/.gitkeep

@@ -1,0 +1,6 @@
+bucket       = "REPLACE_WITH_GLOBALLY_UNIQUE_STATE_BUCKET"
+key          = "school/interview/ap-southeast-2/terraform.tfstate"
+region       = "ap-southeast-2"
+encrypt      = true
+use_lockfile = true
+# Authenticate with your local AWS profile/SSO; never place credentials here.
