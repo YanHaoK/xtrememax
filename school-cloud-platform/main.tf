@@ -3,7 +3,7 @@ locals {
 }
 
 module "network" {
-  source             = "../../../../modules/network"
+  source             = "../modules/network"
   name               = local.prefix
   vpc_cidr           = var.vpc_cidr
   availability_zones = var.availability_zones
@@ -11,13 +11,13 @@ module "network" {
 }
 
 module "security" {
-  source = "../../../../modules/security"
+  source = "../modules/security"
   name   = local.prefix
   vpc_id = module.network.vpc_id
 }
 
 module "database" {
-  source                      = "../../../../modules/database"
+  source                      = "../modules/database"
   name                        = local.prefix
   region                      = var.region
   data_subnet_ids             = module.network.data_subnet_ids
@@ -33,14 +33,14 @@ module "database" {
 }
 
 module "storage" {
-  source            = "../../../../modules/storage"
+  source            = "../modules/storage"
   name              = local.prefix
   subnet_ids        = module.network.data_subnet_ids
   security_group_id = module.security.efs_security_group_id
 }
 
 module "edge" {
-  source                = "../../../../modules/edge"
+  source                = "../modules/edge"
   setup_mode            = var.setup_mode
   name                  = local.prefix
   vpc_id                = module.network.vpc_id
@@ -52,7 +52,7 @@ module "edge" {
 }
 
 module "web" {
-  source               = "../../../../modules/web"
+  source               = "../modules/web"
   name                 = local.prefix
   region               = var.region
   ami_id               = var.ami_id

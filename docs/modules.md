@@ -47,7 +47,7 @@ Every input/output, including types and descriptions, is listed in the module RE
 
 ## Deployment-root files
 
-These files reside in `live/school/interview/ap-southeast-2`, not at repository top level.
+These files reside in `school-cloud-platform`, not at repository top level.
 
 - `main.tf` connects output contracts to input contracts. Explicit dependencies only cover readiness not represented by a simple ID: NAT routes, EFS mount targets and completed database initialization.
 - `variables.tf` defines environment choices and rejects invalid names, unpinned images, incorrect CIDR size, duplicate AZs and capacity outside 1-4.

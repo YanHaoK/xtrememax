@@ -124,5 +124,5 @@ variable "deletion_protection" {
 variable "bootstrap_zip_path" {
   description = "Prepared database initializer package; run python scripts/prepare.py first."
   type        = string
-  default     = "../../../../build/db-bootstrap.zip"
+  default     = "../build/db-bootstrap.zip"
 }

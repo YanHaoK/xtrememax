@@ -1,4 +1,4 @@
-# Shared AWS infrastructure repository
+# Xtremax Cloud Engineer
 
 Reusable Terraform modules and explicitly separated live deployments. The first workload is the Xtremax school WordPress exercise in **Sydney (`ap-southeast-2`)**.
 
@@ -8,7 +8,7 @@ Reusable Terraform modules and explicitly separated live deployments. The first 
 
 ```text
 .
-|-- live/school/interview/ap-southeast-2/  # Deployable Terraform root
+|-- school-cloud-platform/  # Deployable Terraform root
 |   |-- main.tf                          # Composes shared modules
 |   |-- variables.tf                     # Account/environment contract
 |   |-- versions.tf                      # Providers and account guard
@@ -32,12 +32,12 @@ Reusable Terraform modules and explicitly separated live deployments. The first 
 `-- build/                               # Generated initializer package
 ```
 
-There is no deployable Terraform configuration at repository top level. Run Terraform against an explicit `live/<workload>/<environment>/<region>` directory. Shared modules do not configure credentials, accounts or backends.
+There is no deployable Terraform configuration at repository top level. Run Terraform against an explicit `school-cloud-platform` directory. Shared modules do not configure credentials, accounts or backends.
 
 ## First steps
 
 - [Team responsibilities and conventions](CONTRIBUTING.md)
-- [Sydney environment](live/school/interview/ap-southeast-2/README.md)
+- [Sydney environment](school-cloud-platform/README.md)
 - [Architecture](docs/architecture.md)
 - [Module contracts](docs/modules.md)
 - [Deployment runbook](docs/runbook.md)
@@ -60,8 +60,8 @@ Checks discover all live roots, validate shared modules and the backend bootstra
 Copy the environment's example variable file to `terraform.tfvars` in the same directory. Set the intended AWS account ID and reviewed real inputs. From repository top level:
 
 ```sh
-terraform -chdir=live/school/interview/ap-southeast-2 init
-terraform -chdir=live/school/interview/ap-southeast-2 plan -out=review.tfplan
+terraform -chdir=school-cloud-platform init
+terraform -chdir=school-cloud-platform plan -out=review.tfplan
 ```
 
 Follow the runbook for backend setup and authenticated planning. Do not apply placeholders. Deployment requires an owned domain/subdomain for the ALB certificate; domain registration is not automatic.

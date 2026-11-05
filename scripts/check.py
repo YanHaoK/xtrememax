@@ -7,7 +7,7 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 TF = os.environ.get('TERRAFORM_BIN', 'terraform')
-LIVE_ROOTS = sorted(path.parent for path in (ROOT / 'live').rglob('versions.tf'))
+DEPLOYMENT_ROOTS = [ROOT / 'school-cloud-platform']
 
 
 def run(args, cwd=ROOT):
@@ -18,15 +18,15 @@ def run(args, cwd=ROOT):
 def main():
     run([TF, 'fmt', '-check', '-recursive'])
     run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests/python', '-v'])
-    if not LIVE_ROOTS:
-        raise SystemExit('No live deployment roots found.')
-    for folder in [*LIVE_ROOTS, *sorted((ROOT / 'modules').iterdir()), ROOT / 'bootstrap/state']:
+    if not DEPLOYMENT_ROOTS:
+        raise SystemExit('No deployment roots found.')
+    for folder in [*DEPLOYMENT_ROOTS, *sorted((ROOT / 'modules').iterdir()), ROOT / 'bootstrap/state']:
         if not folder.is_dir():
             continue
         lock = folder / '.terraform.lock.hcl'
-        temporary_lock = folder not in LIVE_ROOTS and not lock.exists()
+        temporary_lock = folder not in DEPLOYMENT_ROOTS and not lock.exists()
         if temporary_lock:
-            shutil.copyfile(LIVE_ROOTS[0] / '.terraform.lock.hcl', lock)
+            shutil.copyfile(DEPLOYMENT_ROOTS[0] / '.terraform.lock.hcl', lock)
         try:
             run([TF, 'init', '-backend=false', '-input=false', '-no-color'], folder)
             run([TF, 'validate', '-no-color'], folder)

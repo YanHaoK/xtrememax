@@ -5,7 +5,7 @@
 | Area | Intended owner | Responsibility |
 |---|---|---|
 | `modules/` | Platform maintainers and service specialists | Stable contracts, security defaults, compatibility tests and migration notes |
-| `live/<workload>/<environment>/<region>/` | Workload-owning team | Account/region, deployment inputs, state and operational evidence |
+| `school-cloud-platform/` | Workload-owning team | Account/region, deployment inputs, state and operational evidence |
 | `bootstrap/state/` | State-backend owners | Access, locking, recovery and retention independently from workloads |
 | `scripts/`, `.github/` | Repository maintainers | Reproducible validation and tooling |
 
@@ -13,7 +13,7 @@ These are responsibilities, not claims about existing organizational groups. Map
 
 ## Add another deployment
 
-1. Create `live/<workload>/<environment>/<region>/` with an explicit Terraform root. Review workload-specific assumptions when copying the school example.
+1. Keep this workload in `school-cloud-platform/`. If another workload is added, give it a descriptive sibling deployment folder and register it in `scripts/check.py`; do not introduce extra directory layers by default.
 2. Configure its account guard, regional provider, naming prefix, CIDR, AZs and inputs. Do not commit personal credentials profiles.
 3. Use an independent backend key such as `<workload>/<environment>/<region>/terraform.tfstate`, and appropriate account/role/bucket-prefix access controls. A different key alone is not an authorization boundary.
 4. Commit its lockfile, non-secret example inputs, owner/runbook README and composition tests. Keep real `.tfvars`, backend connection details and state out of the repository.
@@ -36,4 +36,4 @@ For each release: run checks, capture account/region and commit, generate a fres
 
 ## This layout migration
 
-The former top-level Terraform root moved to `live/school/interview/ap-southeast-2/`. Module names and resource addresses were preserved. No AWS state existed, so no state migration was required. For an existing deployment, retain its current backend/key and verify a no-unintended-change plan; never initialize an empty backend and assume it will adopt resources.
+The deployment root moved from `live/school/interview/ap-southeast-2/` to `school-cloud-platform/`. Module names, resource addresses and the configured backend key were preserved. No AWS state existed, so no state migration was required. For an existing deployment, retain its current backend/key and verify a no-unintended-change plan; never initialize an empty backend and assume it will adopt resources. Generate a fresh plan from the new folder before applying.

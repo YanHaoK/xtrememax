@@ -4,7 +4,7 @@
 
 The exercise describes a two-tier application and later requests a three-tier architecture. This implementation treats WordPress and MySQL as the two application tiers, with three network tiers: public ingress, private application and isolated data. All named services in the brief are included.
 
-The deployable root lives under `live/school/interview/ap-southeast-2`; reusable modules are under `modules/`. An explicit expected-account input constrains the provider to the intended AWS account.
+The deployable root lives under `school-cloud-platform`; reusable modules are under `modules/`. An explicit expected-account input constrains the provider to the intended AWS account.
 
 The deployment targets Sydney (`ap-southeast-2`). CloudFront is global. The regional ALB certificate is created in Sydney; the public site uses CloudFront's default HTTPS hostname and certificate. No custom viewer certificate in `us-east-1` is required in this design.
 

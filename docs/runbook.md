@@ -1,6 +1,6 @@
 # Preparation, plan and deployment runbook
 
-Run the commands below from repository top level. The application Terraform root is `live/school/interview/ap-southeast-2`; shared modules live outside that deployment directory.
+Run the commands below from repository top level. The application Terraform root is `school-cloud-platform`; shared modules live outside that deployment directory.
 
 ## 1. Prepare locally
 
@@ -72,7 +72,7 @@ terraform -chdir=bootstrap/state apply backend.tfplan
 Inside the deployment directory, copy `backend.tf.example` to `backend.tf`, and `backend.hcl.example` to `backend.hcl`; fill in the real bucket. Use a different key for each workload/environment/region and separate credentials/accounts where possible.
 
 ```sh
-terraform -chdir=live/school/interview/ap-southeast-2 init -backend-config=backend.hcl -migrate-state
+terraform -chdir=school-cloud-platform init -backend-config=backend.hcl -migrate-state
 ```
 
 `use_lockfile=true` uses native S3 locking. The execution identity needs state-object read/write and lock-object read/write/delete, plus suitable bucket listing permissions. Versioning enables rollback; it is not a substitute for access controls. Do not delete or casually migrate the bootstrap root's own state.
@@ -80,11 +80,11 @@ terraform -chdir=live/school/interview/ap-southeast-2 init -backend-config=backe
 ## 5. Capture an authenticated plan
 
 ```sh
-terraform -chdir=live/school/interview/ap-southeast-2 init
-terraform -chdir=live/school/interview/ap-southeast-2 fmt -check -recursive
-terraform -chdir=live/school/interview/ap-southeast-2 validate
-terraform -chdir=live/school/interview/ap-southeast-2 plan -out=review.tfplan
-terraform -chdir=live/school/interview/ap-southeast-2 show -no-color review.tfplan
+terraform -chdir=school-cloud-platform init
+terraform -chdir=school-cloud-platform fmt -check -recursive
+terraform -chdir=school-cloud-platform validate
+terraform -chdir=school-cloud-platform plan -out=review.tfplan
+terraform -chdir=school-cloud-platform show -no-color review.tfplan
 ```
 
 Review every resource, replacement, IAM policy and cost-bearing service. A successful real plan is valid evidence for the brief's plan-only option. It does not prove service availability, certificate issuance, EC2 startup or database initialization. A failed plan is not success evidence; fix and rerun it.
@@ -98,7 +98,7 @@ Record a sanitized textual plan and tool versions in the submission. Keep the bi
 **External DNS:** certificate records cannot be known until AWS creates the certificate. For this bootstrap-only case, a deliberate targeted apply can create the certificate first:
 
 ```sh
-terraform -chdir=live/school/interview/ap-southeast-2 apply -target=module.edge.aws_acm_certificate.origin
+terraform -chdir=school-cloud-platform apply -target=module.edge.aws_acm_certificate.origin
 ```
 
 Review that targeted plan first. Locate its certificate ARN in the ACM console (Sydney), publish the supplied DNS validation CNAME in your DNS provider, and wait for `Issued`. Then use a full plan/apply. During that apply, the ALB is created; publish `origin_domain_name` as a CNAME to its AWS DNS name before testing CloudFront. An ACM certificate being issued does not itself create the origin's DNS record. Targeting is an exception for external validation, not the normal deployment workflow.
@@ -112,8 +112,8 @@ After reviewing costs, account/region, inputs, DNS and a fresh full plan, the op
 The default setup gate stays enabled. Retrieve its local output only when ready to initialize WordPress:
 
 ```sh
-terraform -chdir=live/school/interview/ap-southeast-2 output site_url
-terraform -chdir=live/school/interview/ap-southeast-2 output -raw setup_password
+terraform -chdir=school-cloud-platform output site_url
+terraform -chdir=school-cloud-platform output -raw setup_password
 ```
 
 Open the site using Basic Auth username `setup` and that password, then create the WordPress administrator with a unique password. Use the installer in one browser only. Verify login, HTTPS redirects and basic rendering. Set `setup_mode=false`, generate a new full plan, review it and apply to make the site public. The setup password is not the WordPress administrator password.
