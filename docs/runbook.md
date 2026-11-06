@@ -2,6 +2,10 @@
 
 Run the commands below from repository top level. The application Terraform root is `school-cloud-platform`; shared modules live outside that deployment directory.
 
+## Current assessment choice
+
+This submission is plan-only. Keep the placeholder domain clearly disclosed, retain Multi-AZ RDS, and stop after capturing a reviewed authenticated plan. Do not run the deployment sections below for this submission. Future deployment requires an owned hostname, DNS validation and an AWS account plan that supports the chosen database availability.
+
 ## 1. Prepare locally
 
 Use Terraform 1.11+ (<2.0), Python 3.10+ with pip and AWS CLI v2 for account-specific steps. No AWS access is needed for mock validation.
@@ -98,7 +102,7 @@ Record a sanitized textual plan and tool versions in the submission. Keep the bi
 **External DNS:** certificate records cannot be known until AWS creates the certificate. For this bootstrap-only case, a deliberate targeted apply can create the certificate first:
 
 ```sh
-terraform -chdir=school-cloud-platform apply -target=module.edge.aws_acm_certificate.origin
+terraform -chdir=school-cloud-platform apply -target=aws_acm_certificate.origin
 ```
 
 Review that targeted plan first. Locate its certificate ARN in the ACM console (Sydney), publish the supplied DNS validation CNAME in your DNS provider, and wait for `Issued`. Then use a full plan/apply. During that apply, the ALB is created; publish `origin_domain_name` as a CNAME to its AWS DNS name before testing CloudFront. An ACM certificate being issued does not itself create the origin's DNS record. Targeting is an exception for external validation, not the normal deployment workflow.
@@ -109,7 +113,7 @@ A domain is unnecessary for authoring/mocked tests. It is necessary to complete 
 
 After reviewing costs, account/region, inputs, DNS and a fresh full plan, the operator may apply that reviewed plan. No apply has been run as part of preparing this package.
 
-The default setup gate stays enabled. Retrieve its local output only when ready to initialize WordPress:
+The project-owned setup gate stays enabled. Retrieve its local output only when ready to initialize WordPress:
 
 ```sh
 terraform -chdir=school-cloud-platform output site_url
@@ -127,3 +131,7 @@ If health checks fail, inspect `cloud-init-output.log` and `journalctl -u wordpr
 - Test RDS point-in-time restore and EFS recovery in isolated resources, record results, and only then claim restoration readiness. Recreating infrastructure is not restoring data.
 - To remove a lab, set `deletion_protection=false`, review/apply that change, then review `terraform plan -destroy` before `terraform destroy`. RDS takes a final snapshot; retained snapshots, EFS recovery points, logs, secrets in recovery and the backend can continue to incur charges. Review them deliberately; the protected backend should not be destroyed with the app.
 - Do not deploy real student personal data in this exercise. Private document delivery would need a different cache/authentication design.
+
+## Shared-module refactor
+
+Do not reuse saved plans from the previous module layout. Read `docs/refactoring.md`, initialize again, validate, then generate a new full plan against the existing backend. Application templates are in `school-cloud-platform/templates/` and the initializer source is in `school-cloud-platform/bootstrap/database/`. To reuse the library for a different application, start with `examples/http-service/`, not a copy of the school database or bootstrap code.

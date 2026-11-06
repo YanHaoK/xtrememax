@@ -12,12 +12,12 @@ def include(file):
     if any(part in {'.terraform', '.git', '__pycache__'} for part in rel.parts):
         return False
     if file.name == '.terraform.lock.hcl':
-        return rel.parts[0] == 'school-cloud-platform' or rel.as_posix() == 'bootstrap/state/.terraform.lock.hcl'
+        return rel.parts[0] in {'school-cloud-platform', 'examples'} or rel.as_posix() == 'bootstrap/state/.terraform.lock.hcl'
     if rel.parts[0] == 'build':
         return rel.as_posix() in {'build/db-bootstrap.zip', 'build/manifest.json'}
     if file.name in {'terraform.tfvars', 'backend.hcl'} or '.tfstate' in file.name or file.suffix == '.tfplan':
         return False
-    return file.name == '.gitignore' or file.suffix in {'.tf', '.md', '.py', '.php', '.tftpl', '.conf', '.example', '.yml'} or file.name.endswith('.tftest.hcl') or (rel.parts[:2] == ('docs', 'evidence') and file.suffix == '.txt')
+    return file.name == '.gitignore' or file.suffix in {'.tf', '.md', '.py', '.php', '.sh', '.tftpl', '.conf', '.example', '.yml'} or file.name.endswith('.tftest.hcl') or (rel.parts[:2] == ('docs', 'evidence') and file.suffix == '.txt')
 
 
 def main():

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Test doubles ensure these tests cannot make AWS or MySQL calls.
 sys.modules['boto3'] = types.SimpleNamespace(client=MagicMock())
 sys.modules['pymysql'] = types.SimpleNamespace(connect=MagicMock())
-spec = importlib.util.spec_from_file_location('db_initializer', ROOT / 'modules/database/bootstrap/handler.py')
+spec = importlib.util.spec_from_file_location('db_initializer', ROOT / 'school-cloud-platform/bootstrap/database/handler.py')
 initializer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(initializer)
 

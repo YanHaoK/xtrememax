@@ -6,7 +6,7 @@ Use these as discussion prompts, not claims about tests you have not run.
 
 "I grouped resources by a capability and lifecycle: networking, security relationships, database, shared storage, edge delivery and the web fleet. The live environment root only wires inputs and outputs. It sits in a dedicated workload/environment/region directory, separate from shared modules. This makes changes easier to review and allows the same components to be used in another environment without copying resource definitions. I avoided a separate module for every resource because that would add indirection without a useful abstraction."
 
-Be ready to trace one dependency: the network exports private subnet IDs; the web module receives them; the web ASG attaches instances to the target group exported by edge. The database module exports only the application secret ARN after its scoped user is initialized.
+Be ready to trace one dependency: the network exports private subnet IDs; the web module receives them; the web ASG attaches instances to the target group exported by edge. The generic RDS module exports a private endpoint and managed administrator-secret ARN. The project initializer consumes those; the application receives only the separately scoped application secret.
 
 ## How is state managed?
 
@@ -26,7 +26,7 @@ RDS stores posts, users and application metadata. Media uploads are files. Local
 
 ## Why a separate database initializer?
 
-Terraform provisions infrastructure, but MySQL user creation is a database operation. A narrow private initializer bridges that boundary and stores credentials without putting password values into Terraform. EC2 receives only the application secret, not the master secret. A mature organization could replace this function with its existing database migration/provisioning pipeline. Discuss its retry behavior and why password rotation is a separate operational concern.
+Terraform provisions infrastructure, but MySQL user creation is a database operation. A narrow project-owned private initializer bridges that boundary and stores credentials without putting password values into Terraform. EC2 receives only the application secret, not the master secret. A mature organization could replace this function with its existing database migration/provisioning pipeline. Discuss its retry behavior and why password rotation is a separate operational concern.
 
 ## What does least privilege mean here?
 
@@ -43,3 +43,7 @@ Point to the captured evidence. Local validate/mock/unit checks are distinct fro
 ## What would you improve next?
 
 Prioritize according to requirements: baked and scanned application images, automated releases, explicit alert routing, request/flow logs, a tested secret-rotation procedure, restore drills, tighter egress, WAF rules and confidential-content authorization if needed. Explain the costs and operational ownership rather than claiming every extra service is automatically necessary.
+
+## How do you prove reuse?
+
+Show `examples/http-service/`: it consumes the same ALB, SG and fleet modules, supplies its own startup script and `/ready` endpoint, and chooses different scaling policies. The RDS contract test uses PostgreSQL and a different schema. Both avoid editing shared module internals. Explain why application IAM, traffic topology, DNS and the initializer are project-owned.

@@ -1,4 +1,4 @@
-PASS: Terraform templatefile rendered user-data with representative Sydney inputs; bash -n passed.
-No syntax errors detected in outputs/xtremax-cloud-engineer/modules/web/templates/wp-config.php
-No syntax errors detected in outputs/xtremax-cloud-engineer/modules/web/templates/healthz.php
-PHP lint used the locally installed PHP 8.2.10. It does not prove the PHP 8.3 container runs.
+PASS: project-owned Terraform user-data template rendered with fixture inputs and passed bash -n.
+No syntax errors detected in outputs/xtremax-cloud-engineer/school-cloud-platform/templates/wp-config.php
+No syntax errors detected in outputs/xtremax-cloud-engineer/school-cloud-platform/templates/healthz.php
+PASS: independent HTTP example startup script passed bash -n. PHP lint used local PHP 8.2.10; no container runtime was tested.

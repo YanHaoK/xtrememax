@@ -1,69 +1,55 @@
 # Xtremax Cloud Engineer
 
-Reusable Terraform modules and explicitly separated live deployments. The first workload is the Xtremax school WordPress exercise in **Sydney (`ap-southeast-2`)**.
-
-**Deployment status:** no AWS application resources have been deployed. Account authentication, real deployment inputs and a DNS name for the HTTPS origin are prerequisites. Mock test evidence is not an authenticated AWS plan.
-
-## Repository layout
+Application-independent Terraform building blocks plus the school WordPress project that consumes them. **The selected submission is plan-only:** Multi-AZ RDS is enabled and the origin domain remains a documented placeholder. No domain purchase or AWS apply is required for the assessment.
 
 ```text
-.
-|-- school-cloud-platform/  # Deployable Terraform root
-|   |-- main.tf                          # Composes shared modules
-|   |-- variables.tf                     # Account/environment contract
-|   |-- versions.tf                      # Providers and account guard
-|   |-- outputs.tf                       # Operator outputs
-|   |-- .terraform.lock.hcl
-|   |-- backend.*.example
-|   |-- terraform.tfvars.example
-|   `-- tests/                           # Environment composition tests
-|-- modules/                             # Shared capabilities
+xtremax-cloud-engineer/
+|-- modules/
 |   |-- network/
-|   |-- security/
-|   |-- database/
-|   |-- storage/
-|   |-- edge/
-|   `-- web/
-|-- bootstrap/state/                     # Independent backend lifecycle
-|-- scripts/                             # Prepare, resolve, validate, package
-|-- tests/python/                        # Initializer unit tests
-|-- .github/workflows/                   # Credential-free PR validation
-|-- docs/                                # Architecture and evidence
-`-- build/                               # Generated initializer package
+|   |-- security-group/
+|   |-- rds/
+|   |-- efs/
+|   |-- alb/
+|   |-- cloudfront/
+|   `-- ec2-asg/
+|-- school-cloud-platform/
+|   |-- networking.tf, security.tf, database.tf, storage.tf
+|   |-- edge.tf, compute.tf, iam.tf, moved.tf
+|   |-- main.tf, variables.tf, outputs.tf, versions.tf
+|   |-- templates/                  # Application startup and PHP/Apache files
+|   |-- bootstrap/database/         # Application user initializer
+|   `-- tests/                      # Assessment/security regressions
+|-- examples/http-service/          # Different application, same modules
+|-- bootstrap/state/                # Independent state backend lifecycle
+|-- scripts/
+|-- tests/python/
+`-- docs/
 ```
 
-There is no deployable Terraform configuration at repository top level. Run Terraform against an explicit `school-cloud-platform` directory. Shared modules do not configure credentials, accounts or backends.
+## Design and use
 
-## First steps
+- [Architecture and security](docs/architecture.md)
+- [Module contracts and dependency diagram](docs/modules.md)
+- [Refactor and migration considerations](docs/refactoring.md)
+- [Validation and evidence](docs/testing.md)
+- [Runbook](docs/runbook.md)
+- [Team ownership and contribution](CONTRIBUTING.md)
+- [Independent HTTP application example](examples/http-service/README.md)
 
-- [Team responsibilities and conventions](CONTRIBUTING.md)
-- [Sydney environment](school-cloud-platform/README.md)
-- [Architecture](docs/architecture.md)
-- [Module contracts](docs/modules.md)
-- [Deployment runbook](docs/runbook.md)
-- [Test results](docs/testing.md)
-- [Interview guide](docs/interview-guide.md)
+From repository top level:
 
-## Local checks
-
-From repository top level, with Terraform 1.11+ (<2.0), Python 3.10+ and pip:
-
-```sh
+```powershell
 python scripts/prepare.py
 python scripts/check.py
-```
-
-Checks discover all live roots, validate shared modules and the backend bootstrap, and run mock/unit tests without AWS credentials. Each live root owns its checked-in provider lockfile. Temporary module-test locks come from the first live root; consumers with different provider versions should add corresponding compatibility tests.
-
-## Plan the school environment
-
-Copy the environment's example variable file to `terraform.tfvars` in the same directory. Set the intended AWS account ID and reviewed real inputs. From repository top level:
-
-```sh
 terraform -chdir=school-cloud-platform init
-terraform -chdir=school-cloud-platform plan -out=review.tfplan
+terraform -chdir=school-cloud-platform plan '-out=review.tfplan'
+python scripts/record_plan_evidence.py
 ```
 
-Follow the runbook for backend setup and authenticated planning. Do not apply placeholders. Deployment requires an owned domain/subdomain for the ALB certificate; domain registration is not automatic.
+Supply actual account, AMI and image inputs in the ignored local variable file; examples contain non-deployable fixture values. Keep the domain placeholder for the plan-only submission. A future deployment needs an owned hostname, DNS/certificate validation and an account plan that supports Multi-AZ RDS.
 
-Rebuild the ZIP with `python scripts/package.py`. State, credentials, private variable files, provider caches and saved plans are excluded. The deployment lockfile is included; provider binaries are not.
+The module library contains no application bootstrap or schema. School-specific NACLs, SG relationships, IAM, database-user initialization, DNS/certificates, origin verification, installer protection, caching and scaling requirements are composed in the project directory. The same fleet and ALB modules are consumed by the HTTP example with different startup, health path and CPU policies.
+
+Do not reuse a pre-refactor binary plan. `moved.tf` records inspected address transitions, but does not guarantee an existing deployment will avoid replacement. Review a fresh authenticated plan before any future apply. No AWS resources were created or changed by this refactor.
+
+`python scripts/package.py` builds the source/evidence ZIP. State, credentials, raw plans, private variable files, provider caches and build intermediates are excluded; the prepared initializer and its manifest are included.

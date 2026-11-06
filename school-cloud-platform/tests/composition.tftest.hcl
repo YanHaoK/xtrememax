@@ -8,6 +8,18 @@ variables {
 }
 run "complete_root_plan_with_mocks" {
   command = plan
+  assert {
+    condition     = module.web.capacity.minimum == 1 && module.web.capacity.maximum == 4 && module.web.capacity.healthy_targets == var.desired_capacity
+    error_message = "School fleet must retain its 1-4 bounds and healthy-target wait."
+  }
+  assert {
+    condition     = module.web.cpu_alarms["up"].threshold == 80 && module.web.cpu_alarms["up"].comparison == "GreaterThanThreshold" && module.web.cpu_alarms["up"].adjustment == 1 && module.web.cpu_alarms["down"].threshold == 40 && module.web.cpu_alarms["down"].comparison == "LessThanThreshold" && module.web.cpu_alarms["down"].adjustment == -1 && alltrue([for alarm in module.web.cpu_alarms : alarm.period == 60 && alarm.evaluation_periods == 30])
+    error_message = "Assessment scaling thresholds, directions and sustained periods must be exact."
+  }
+  assert {
+    condition     = aws_vpc_security_group_ingress_rule.mysql["web"].from_port == 3306 && aws_vpc_security_group_ingress_rule.efs.from_port == 2049 && aws_vpc_security_group_ingress_rule.cloudfront.from_port == 443 && aws_vpc_security_group_ingress_rule.cloudfront.cidr_ipv4 == null
+    error_message = "Service ports and CloudFront prefix-list restriction must remain explicit."
+  }
 }
 run "reject_unpinned_image" {
   command = plan

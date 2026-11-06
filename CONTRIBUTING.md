@@ -17,7 +17,7 @@ These are responsibilities, not claims about existing organizational groups. Map
 2. Configure its account guard, regional provider, naming prefix, CIDR, AZs and inputs. Do not commit personal credentials profiles.
 3. Use an independent backend key such as `<workload>/<environment>/<region>/terraform.tfstate`, and appropriate account/role/bucket-prefix access controls. A different key alone is not an authorization boundary.
 4. Commit its lockfile, non-secret example inputs, owner/runbook README and composition tests. Keep real `.tfvars`, backend connection details and state out of the repository.
-5. Run all checks and review the environment's full plan with its owning team. Shared-module changes must be tested against every affected live root.
+5. Run all checks and review the environment's full plan with its owning team. Shared-module changes must be tested against the school root and the independent HTTP example.
 
 Use separate AWS accounts/roles where organizational environment boundaries require them. Terraform CLI workspace names do not replace account isolation or team authorization. Backend configuration belongs to the deployment root, never the shared module.
 
@@ -37,3 +37,7 @@ For each release: run checks, capture account/region and commit, generate a fres
 ## This layout migration
 
 The deployment root moved from `live/school/interview/ap-southeast-2/` to `school-cloud-platform/`. Module names, resource addresses and the configured backend key were preserved. No AWS state existed, so no state migration was required. For an existing deployment, retain its current backend/key and verify a no-unintended-change plan; never initialize an empty backend and assume it will adopt resources. Generate a fresh plan from the new folder before applying.
+
+## Application boundary
+
+Shared modules must contain no application code, schema/user names, upload paths, health scripts or assessment thresholds. Application-specific infrastructure is allowed directly in `school-cloud-platform/`; do not add framework parameters for one-off policies or initialization. Before merging a shared-module change, run all module contracts plus both consumer tests and inspect migration implications.

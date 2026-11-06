@@ -3,17 +3,17 @@ output "vpc_id" {
   value       = aws_vpc.this.id
 }
 
-output "public_subnet_ids" {
-  description = "Public subnet IDs, in stable AZ order."
-  value       = [for subnet in aws_subnet.public : subnet.id]
+output "subnet_ids" {
+  description = "Subnet IDs by caller-provided key."
+  value       = { for key, subnet in aws_subnet.this : key => subnet.id }
 }
 
-output "app_subnet_ids" {
-  description = "Private application subnet IDs."
-  value       = [for subnet in aws_subnet.app : subnet.id]
+output "subnet_cidrs" {
+  description = "Subnet CIDRs by key."
+  value       = { for key, subnet in aws_subnet.this : key => subnet.cidr_block }
 }
 
-output "data_subnet_ids" {
-  description = "Isolated database and EFS subnet IDs."
-  value       = [for subnet in aws_subnet.data : subnet.id]
+output "route_table_ids" {
+  description = "Route-table IDs by key."
+  value       = { for key, table in aws_route_table.this : key => table.id }
 }

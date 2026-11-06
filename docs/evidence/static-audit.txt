@@ -1,0 +1,5 @@
+PASS: all shared module sources, tests and READMEs contain no prohibited application identifiers or provider configuration.
+PASS: four application templates and database initializer retain their original bytes after relocation.
+PASS: relocated IAM resources match the original source after reference translation and formatting; no action or resource scope was broadened.
+PASS: ten initialized/valid configurations and fifteen passing Terraform mock-plan runs recorded.
+PASS: Python syntax checked for scripts and relocated initializer.

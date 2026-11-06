@@ -1,19 +1,19 @@
 output "site_url" {
   description = "CloudFront HTTPS URL; finish the WordPress installer only after deployment tests."
-  value       = module.edge.site_url
+  value       = module.cdn.site_url
 }
 output "setup_password" {
   description = "Temporary site setup password, username setup. Only expose locally with terraform output -raw setup_password."
-  value       = module.edge.setup_password
+  value       = var.setup_mode ? random_password.setup.result : null
   sensitive   = true
 }
 output "origin_dns_records" {
   description = "External-DNS instructions when hosted_zone_id is null."
-  value       = module.edge.origin_dns_records
+  value       = { name = var.origin_domain_name, type = "CNAME", value = module.alb.dns_name }
 }
 output "certificate_validation_records" {
   description = "Publish these records if DNS is outside Route 53."
-  value       = module.edge.certificate_validation_records
+  value       = aws_acm_certificate.origin.domain_validation_options
 }
 output "asg_name" {
   description = "Fleet identifier for verification and controlled load tests."

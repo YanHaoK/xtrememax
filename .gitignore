@@ -1,6 +1,7 @@
 .terraform/
 *.tfstate*
 *.tfplan
+plan.txt
 *.auto.tfvars
 terraform.tfvars
 *.tfvars.json

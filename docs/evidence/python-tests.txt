@@ -5,6 +5,6 @@ test_unexpected_identity_is_rejected (test_bootstrap.BootstrapTests.test_unexpec
 test_unsupported_operation_is_rejected_before_aws_access (test_bootstrap.BootstrapTests.test_unsupported_operation_is_rejected_before_aws_access) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 0.022s
+Ran 5 tests in 0.015s
 
 OK

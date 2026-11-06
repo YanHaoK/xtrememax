@@ -1,4 +1,5 @@
-# COPY to terraform.tfvars. These placeholders are NOT deployment inputs.
+# Plan-only assessment example. These placeholders are NOT deployment inputs.
+# A real deployment requires an owned origin hostname and DNS validation.
 aws_account_id     = "000000000000"
 region             = "ap-southeast-2"
 availability_zones = ["ap-southeast-2a", "ap-southeast-2b"]
@@ -7,11 +8,11 @@ hosted_zone_id     = null
 ami_id            = "ami-00000000000000000"
 wordpress_image   = "wordpress@sha256:0000000000000000000000000000000000000000000000000000000000000000"
 
-# Availability-oriented defaults. These incur charges if applied.
+# Availability design on paper: Multi-AZ RDS is outside the current AWS Free plan.
 single_nat_gateway = false
 db_multi_az        = true
 desired_capacity   = 2
 deletion_protection = true
 tags = {
-  Owner = "REPLACE_ME"
+  Owner = "YanHaoK"
 }

@@ -19,7 +19,7 @@ def main():
         subprocess.run([sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check',
                         '--no-compile', '--no-deps', '--only-binary=:all:', '--target', str(stage),
                         'PyMySQL==1.1.2'], check=True)
-        (stage / 'handler.py').write_bytes((ROOT / 'modules/database/bootstrap/handler.py').read_bytes())
+        (stage / 'handler.py').write_bytes((ROOT / 'school-cloud-platform/bootstrap/database/handler.py').read_bytes())
         ca = urllib.request.urlopen('https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem', timeout=30).read()
         if b'-----BEGIN CERTIFICATE-----' not in ca:
             raise ValueError('Invalid RDS CA response')

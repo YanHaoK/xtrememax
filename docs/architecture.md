@@ -1,105 +1,77 @@
-# Architecture and security report
+# School platform architecture
 
-## Scope and interpretation
+## Submission scope
 
-The exercise describes a two-tier application and later requests a three-tier architecture. This implementation treats WordPress and MySQL as the two application tiers, with three network tiers: public ingress, private application and isolated data. All named services in the brief are included.
-
-The deployable root lives under `school-cloud-platform`; reusable modules are under `modules/`. An explicit expected-account input constrains the provider to the intended AWS account.
-
-The deployment targets Sydney (`ap-southeast-2`). CloudFront is global. The regional ALB certificate is created in Sydney; the public site uses CloudFront's default HTTPS hostname and certificate. No custom viewer certificate in `us-east-1` is required in this design.
-
-## System diagram
+This is a plan-only assessment. The origin name is intentionally a placeholder and cannot complete real ACM DNS validation. Multi-AZ RDS demonstrates the chosen availability design and is not intended for deployment on the current AWS Free plan. Account/region are explicit provider inputs; no AWS apply has been executed.
 
 ```mermaid
 flowchart TB
-    User[Website visitor] -->|HTTPS; HTTP redirects| CF[CloudFront\nSetup authentication gate\nCache public uploads only]
-    CF -->|HTTPS + origin verification header| ALB
-    subgraph VPC[Two-AZ VPC - Sydney]
-      subgraph Public[Public subnets - AZ A and AZ B]
-        ALB[Application Load Balancer\nHTTPS listener; default deny]
-        NAT[NAT gateway per AZ]
-      end
-      subgraph App[Private application subnets - AZ A and AZ B]
-        ASG[EC2 Auto Scaling group\nMin 1 / initial 2 / max 4\nPinned WordPress container]
-        Init[Private database initializer Lambda]
-      end
-      subgraph Data[Isolated data subnets - AZ A and AZ B]
-        RDS[(RDS MySQL 8.4\nMulti-AZ, encrypted, backups)]
-        EFS[(EFS uploads\nEncrypted, TLS + IAM access point)]
-      end
-      ALB -->|HTTP 80; SG reference| ASG
-      ASG -->|MySQL TLS 3306| RDS
-      ASG -->|NFS over TLS 2049| EFS
-      Init -->|Verified MySQL TLS| RDS
-      ASG -->|Outbound HTTPS| NAT
-      Init -->|Outbound HTTPS| NAT
-    end
-    Secrets[Secrets Manager] -->|Application secret only| ASG
-    Secrets -->|Master and application secrets| Init
-    ASG --> Logs[CloudWatch logs and CPU alarms]
-    Logs -->|30 of 30 one-minute breaches| ASG
+  U[Visitor] -->|HTTPS; HTTP redirects| C[CloudFront
+Temporary setup protection
+Dynamic cache disabled]
+  C -->|HTTPS + verification header| A[ALB
+CloudFront prefix-list SG
+Default 403]
+  subgraph VPC[Two-AZ Sydney VPC]
+    A -->|HTTP 80; SG reference| W[Private EC2 fleet
+Min 1 / initial 2 / max 4
+Pinned application image]
+    W -->|MySQL TLS| D[(Private encrypted RDS MySQL
+Multi-AZ, backups)]
+    W -->|NFS TLS + IAM| E[(Encrypted EFS uploads
+Access point and backups)]
+    I[Private initializer Lambda] -->|Verified MySQL TLS| D
+    W --> N[NAT per AZ]
+    I --> N
+  end
+  M[Secrets Manager] -->|App secret only| W
+  M -->|Administrator + app secret| I
 ```
-
-The ALB-to-EC2 hop is HTTP inside private subnets, restricted by security-group references. Viewer-to-CloudFront and CloudFront-to-ALB are HTTPS, satisfying the explicit brief. This is not a claim of encryption on every hop. An organization requiring east-west TLS should add server certificates, certificate rotation and an HTTPS target group as a separate change.
 
 ## Availability and scaling
 
-- Each subnet tier spans two AZs. The default creates one NAT gateway per AZ, two web instances and a Multi-AZ RDS instance.
-- The ASG's required minimum is one and maximum is four. Initial capacity two provides active web capacity across AZs, but the minimum of one allows scale-in to remove that redundancy. This trade-off is explicit rather than overstating high availability.
-- Scale out adds one instance when **ASG average CPU is strictly greater than 80% for 30 one-minute evaluation periods**. Scale in removes one when average CPU is **strictly less than 40%** for the same duration. Detailed EC2 monitoring supports these periods.
-- Alarms require 30 of 30 breaching data points; missing points are not treated as breaches. CloudWatch's evaluation and metric delivery can delay the action beyond exactly 30 wall-clock minutes.
-- Simple scaling has a 300-second cooldown. Continued alarm conditions may produce additional actions after cooldown; 30 minutes is the sustained-trigger window, not a mandatory interval between every action.
-- Desired capacity is ignored by Terraform after creation so later applies do not fight the autoscaler. Launch template version changes trigger rolling refreshes with healthy capacity retained and automatic rollback enabled.
-- Refresh surge can temporarily exceed the normal desired fleet size and potentially the configured ASG maximum under AWS instance-refresh semantics. The steady-state autoscaling range remains 1-4; budget and instance quotas must allow refresh headroom.
+The project defines two public, two private application and two isolated data subnets. Each AZ has a NAT gateway by default. RDS uses a standby in another AZ; the web fleet starts at two instances. The required minimum of one still permits reduced web redundancy after scale-in.
 
-## WordPress lifecycle and storage
+ASG-average CPU above 80% for 30 consecutive one-minute periods adds one instance. Average CPU below 40% for the same duration removes one. Comparisons are strict; alarms require 30/30 data points and missing data is not breaching. Detailed monitoring is enabled and simple-scaling cooldown is 300 seconds. Continued alarms can trigger further actions after cooldown. Terraform does not overwrite autoscaler-owned desired capacity after creation.
 
-An x86_64 AL2023 AMI is pinned as an input. EC2 runs the official Apache WordPress container pinned by image digest. This interprets "WordPress image" as a container image on EC2, not a third-party Marketplace AMI; confirm if the assessor intended an AMI specifically.
+Launch-template updates trigger rolling refresh with 100% healthy capacity retained and up to 200% during rollout. The instance/vCPU budget must allow surge beyond steady capacity. Initial creation waits for the configured initial number of healthy ALB targets, not merely running instances.
 
-Only uploads are shared through EFS. Application code, themes and plugins come from the pinned image. In-dashboard file edits, plugin installation and automatic updates are disabled so two instances cannot silently diverge. For custom themes/plugins, build a derived image and extend the input allow-list to your trusted ECR repository; do not edit instances manually.
+## Application lifecycle
 
-The EFS access point restricts the mounted directory and enforces UID/GID 33. Instance IAM permits mount/write through that access point only; the filesystem denies non-TLS access. EFS automatic backups are enabled. PHP-like files in uploads are denied by Apache, and directory indexes and overrides are disabled there.
+The project supplies a pinned AL2023 AMI and official Apache image digest to the generic fleet. Only uploads use shared EFS. Application code/themes/plugins come from the image; dashboard file edits, file modifications and automatic updates are disabled. Different applications can supply different user-data without modifying the fleet module.
 
-All instances use the same WordPress salts, canonical URL and application credentials. Runtime secrets are fetched on the host into `/run` (tmpfs), mounted read-only into the container and never inserted into user-data or Terraform-managed secret values. A service restart retrieves the latest secret. Application credential rotation requires a coordinated database/secret update and fleet restart; automatic application-secret rotation is not implemented.
+The project initializer creates an application identity with only schema-level privileges, stores a shared password/salts in Secrets Manager, and returns only `ready`. The application role cannot read the administrator secret. Secret contents are fetched on the host into `/run` tmpfs and mounted read-only; they never enter Terraform-managed secret values or user-data. A service restart refreshes the app secret. Coordinated application-password rotation remains an operational task; it is not implemented as an automatic rotation service.
 
-The health endpoint checks a TLS-authenticated DB connection and writable upload directory without requiring an installed WordPress schema. Therefore ASG startup does not depend on completing the installer. In production, separately monitor shared dependencies: using them in fleet health can cause replacement churn during a database or EFS outage.
+Web startup depends on completed network routes, EFS mount targets, role policies and a successful initializer invocation. The service mounts EFS with TLS/IAM before starting the container, preventing fallback to local uploads. Health checks verify a CA-authenticated MySQL TLS connection and writable shared uploads without requiring the application installer to be completed. These are source-level guarantees and mock checks; actual startup, certificate negotiation and outage behavior remain untested.
 
-## Security controls
+## Security boundaries
 
-| Boundary | Implementation |
+| Boundary | Control |
 |---|---|
-| Public origin access | ALB ingress accepts TCP 443 from the AWS CloudFront origin-facing managed prefix list only. The HTTPS listener forwards only with a random origin verification header; all other requests receive 403. |
-| Uninitialized website | A default-enabled CloudFront Function requires temporary Basic Auth before any request reaches the site. Remove this gate only after creating the WordPress administrator. |
-| Sessions and cache | Dynamic pages, login, admin, cookies and query strings are forwarded without caching. Only public uploads use the optimized cache policy. This is not appropriate for confidential student files. |
-| Application ingress | TCP 80 only from the ALB security group. No SSH or public instance IPs. Administrative access uses SSM. |
-| Database ingress | TCP 3306 only from the web and initializer security groups. No default internet route in data subnets and no public RDS endpoint. |
-| Database privileges | RDS manages its administrator secret. A private, idempotent initializer creates `wordpress_app`, grants only schema-level WordPress privileges and requires SSL. Web instances cannot read the administrator secret. |
-| Transport and storage | HTTPS for viewer/origin, MySQL secure transport enforced, RDS CA trust configured in PHP and initializer, EFS TLS required, encrypted EBS/RDS/EFS, S3 state encryption. |
-| EC2 credentials | IMDSv2 required with response hop limit one. Host bootstrap can retrieve role credentials; bridged application containers cannot use the metadata endpoint. |
-| IAM | Application secret and log/EFS permissions are resource-scoped. SSM uses its standard managed instance policy. Lambda ENI operations need some wildcard resources; this exception is documented in code. No administrator policy is attached to workloads. |
-| NACLs | Public, application and data subnet ACLs explicitly allow workload ports and ephemeral return paths. Data outbound is limited to ephemeral TCP toward app CIDRs. SGs supply the finer source/destination identity restrictions. |
-| Outbound | App and initializer allow HTTPS through NAT for AWS APIs, image/package downloads and CA retrieval. This is port-restricted, not hostname-restricted egress; endpoint policies or an egress proxy would tighten it further. |
-| Recovery | Seven-day RDS backups, final snapshot on destroy, EFS automatic backups and deletion protection on RDS/ALB. Restore exercises remain required. |
+| CDN to origin | ALB accepts TCP 443 only from the CloudFront origin-facing managed prefix list; listener also requires a random verification header |
+| Initial installer | Project-owned CloudFront Function requires temporary Basic Auth until setup mode is disabled |
+| Sessions/cache | Dynamic requests, admin/login, cookies and queries are forwarded without caching; only public uploads use static caching |
+| Web access | TCP 80 from ALB SG only; no public instance addresses or SSH ingress |
+| DB access | TCP 3306 from web and initializer SGs only; isolated data routing; secure transport enforced |
+| Storage | Encrypted EFS with TLS/IAM mount; uploads access point enforces UID/GID 33; execution of PHP-like upload files denied |
+| EC2 credentials | IMDSv2 required; metadata response hop limit one; SSM administration |
+| IAM | One app secret, scoped filesystem/access-point and logs permissions; administrator-secret access only for initializer; documented wildcard ENI APIs |
+| Recovery | Seven-day DB retention, final snapshot, deletion protection, automatic EFS backups |
+| State | Separate state bootstrap supports encryption, versioning, HTTPS-only access, blocked public access and S3 native locking |
 
-Origin verification and setup passwords are Terraform-generated and **are in state**. Sensitive output masking is not encryption. Restrict state and saved-plan access accordingly. RDS/application passwords are not written into Terraform state by this implementation.
+The ALB-to-EC2 hop remains private HTTP as before; this is not encryption on every hop. HTTPS egress through NAT is port-restricted, not destination-host-restricted. NACLs explicitly allow request ports and ephemeral returns, while SGs enforce workload identity. Default VPC SG rules are removed. See [implementation review](implementation-review.md) for the flow matrix.
 
-## Operations, costs and limits
+Origin/setup secrets are Terraform-generated and present in state. Sensitive output masking does not encrypt state. RDS/app password values are managed at runtime, outside Terraform state. Public upload caching is not designed for confidential student records.
 
-The separate state bootstrap supports S3 versioning, encryption, blocked public access, HTTPS-only access and native S3 locking. Use separate state keys and preferably separate accounts per environment. The backend bucket has an independent lifecycle and is protected from destruction.
+## Limits and future deployment prerequisites
 
-NAT gateways, ALB, EC2, Multi-AZ RDS, EFS, backups and logs incur charges when deployed. This project does not assume free-tier eligibility. `single_nat_gateway=true`, `db_multi_az=false`, and `desired_capacity=1` provide a cheaper lab profile with explicitly reduced availability. Obtain a regional estimate before applying.
+An owned origin hostname, issued certificate, DNS routing, suitable account plan and reviewed fresh plan are prerequisites for deployment. The initializer needs service endpoints through NAT and the instances need HTTPS package/image/CA downloads. Package-install failure before systemd setup still requires diagnosis. Dependency-based health checks can cause replacement churn during a shared database/filesystem outage.
 
-Container logs, initializer logs, RDS error/slow-query exports, ASG metrics and CPU alarms are configured. ALB/CloudFront access-log storage, VPC Flow Logs, WAF rules, alert destinations, backup retention customization, continuous vulnerability scanning and a full release pipeline remain production extensions, not completed features. Slow-query export alone does not enable detailed MySQL slow-query capture.
+No load, failover, TLS, restore or live security result is claimed. Access/flow-log storage, WAF, Redis, Kubernetes, full releases, rotation automation and additional monitoring services are not added. Existing container/initializer/RDS log exports, metrics and scaling alarms remain. Slow-query export alone does not enable detailed query capture.
 
-This is an interview-sized reusable foundation, not a claim of production certification. No runtime, TLS handshake, failover, load or restoration results are claimed before live testing.
+## References
 
-## Primary references
-
-- [AWS: CloudFront HTTPS to custom origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)
-- [AWS: Restrict access to ALB origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html)
-- [AWS: WordPress shared storage](https://docs.aws.amazon.com/whitepapers/latest/best-practices-wordpress/shared-storage-amazon-s3-and-amazon-efs.html)
-- [AWS: Scaling policies](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html)
-- [AWS: CloudWatch alarm evaluation](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html)
-- [AWS: RDS MySQL supported versions](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/MySQL.Concepts.VersionMgmt.html)
-- [HashiCorp: Lambda invocation lifecycle](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_invocation)
-- [Docker official WordPress entrypoint source](https://github.com/docker-library/wordpress/blob/master/docker-entrypoint.sh)
+- [CloudFront HTTPS origin requirements](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html)
+- [Restrict ALB origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html)
+- [NACL ephemeral ports](https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html)
+- [RDS Free Tier restrictions](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html#Welcome.FreeTier)
